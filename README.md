@@ -1,10 +1,8 @@
 # 马克一号（Mark One）
 
-[多智能体协作总项目](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration) · [工单实验](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/tree/main/experiments) · [工具对照](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/blob/main/notes/assessment.md)
+> **已停止维护。** 本仓库保留原型源码和实验历史。关于任务交接、长期记忆、授权与人工验收的思考，请读 [为什么我停掉了一个插件，却更看好 Superagent](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/blob/main/notes/superagent.md)。
 
-一个运行在 DeepSeek Harness 里的工单插件。路由器分派任务，执行会话把计划、来源和报告放进工单目录，Watchdog 按提示记录巡检意见。
-
-**项目定位**　保留作本地任务交接实验，暂停扩展通用编排功能。离线模拟中，缺少报告文件的工单也能回报 `ready`。同一路由重复使用标题还会复用默认目录。给每期任务加上日期或期号，交接时打开产物核对版本与内容。
+以下为历史实现说明。这个 DeepSeek Harness 插件曾用于模拟工单派发和执行回报。在本地模拟中，同一路由重复使用标题会复用默认目录，执行者回报 `ready` 也不保证文件已存在。[当时的实验记录](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/tree/1b5f353ae4a805780ed73d02757b022b48e2e01c/experiments)
 
 ## 参考
 
