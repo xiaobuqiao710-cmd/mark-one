@@ -1,8 +1,10 @@
 # 马克一号（Mark One）
 
-> 一个装进 DeepSeek Harness 的**通用 super-agent 底座**：常驻路由器负责理解与分派，隔离的执行器负责长时间自主干活，二者共享一个文件黑板，Watchdog 负责把跑偏的活拽回来。
+[多智能体协作总项目](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration) · [工单实验](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/tree/main/experiments) · [工具对照](https://github.com/xiaobuqiao710-cmd/multi-agent-collaboration/blob/main/notes/assessment.md)
 
-不是又一个「更聪明的 agent」，而是给 agent 换一套**组织方式**：把「对话」变成「工单」。
+一个运行在 DeepSeek Harness 里的工单插件。路由器分派任务，执行会话把计划、来源和报告放进工单目录，Watchdog 按提示记录巡检意见。
+
+**项目定位**　保留作本地任务交接实验，暂停扩展通用编排功能。离线模拟中，缺少报告文件的工单也能回报 `ready`。同一路由重复使用标题还会复用默认目录。给每期任务加上日期或期号，交接时打开产物核对版本与内容。
 
 ## 参考
 
@@ -23,8 +25,8 @@
 马克一号的答案是把这两件事拆开：
 
 - 会思考的那层**常驻且轻**（Router），只理解、分派、合稿，不亲自干活；
-- 干活的那层**隔离且可弃**（Worker），一个工单一个会话一个目录，脏活累活都在自己的上下文里烂掉；
-- 两层之间**只通过文件说话**（黑板），不传对话历史。
+- 干活的那层**隔离且可弃**（Worker），按工单分配会话和目录，执行细节留在相应的上下文里；
+- 两层用文件共享材料，通过消息传递任务说明和回报。
 
 ## 架构
 
@@ -58,7 +60,7 @@
 
 ### 计算状态与环境状态分离
 
-工单的一切**环境状态**（计划、来源、产物、状态）都在磁盘上：`plan.md` / `sources.md` / `report.md` / `mark1-status.json`（黑板常量见 `index.js` 的 `BLACKBOARD`）。会话只是**计算状态**，随时可以死；死了再开一个会话读黑板就能接着干。这就是「持久」的落地方式——不是靠更长的上下文，而是靠文件。
+计划和回报写入磁盘，来源和报告由执行者按任务要求补齐。插件加载时读取 `tickets.json`，唤醒已有会话依赖宿主能解析该会话。接手时用看板确认当前状态，再对照目录中的文件。追加指令后，`mark1-status.json` 可能仍是上一轮的回报。
 
 ## 四个工具
 
@@ -71,12 +73,12 @@
 | `mark1_status` | — | 看板：活跃工单、场景、目录、最近一次回报、router / watchdog 会话 id | 随时问「现在在干什么」 |
 | `mark1_wake_ticket` | `ticket` + `message` | — | 人中途插话：不重开上下文，往既有工单里补一句 |
 
-设计上的几个硬约束（写在代码里，不是约定）：
+### 工具行为和预设约定
 
-- 并发上限 `maxTickets`（默认 6），超了直接报错而不是排队——排队会让人以为活已经开始了。
+- 派单时检查当前路由的活跃工单数，达到 `maxTickets`（默认 6）就拒绝新派单。
 - brief 必须自足：worker 看不到路由器的对话，`composeWorkerBrief()` 会把任务说明、场景情境、黑板目录一起写进 `plan.md` 并投递。
-- 主动续推有预算：`proactiveRounds`（默认 12），防止 agent 自我加速跑飞。
-- Watchdog 只读黑板 + 写 `watchdog.md`，失败是 best-effort，不影响主流程。
+- 主动续推预算 `proactiveRounds`（默认 12）按路由会话保存在内存里，重新加载插件会重置。
+- Watchdog 预设要求巡检并写 `watchdog.md`。这是一项行为约定，巡检失败也不会中断主流程。
 
 ## 看板（浏览器端 UI）
 
@@ -118,9 +120,10 @@ npm run check   # build + 契约自检
 这是一个 DSH bundle（`@local/dsh-mark-one-v5`），在 desktop profile 里以 `link:` 方式挂载即可，改完不用重装：
 
 ```bash
-# 1. 把 bundle 链进 profile
+# 1. 从本仓库根目录执行，把 bundle 链进 profile
+bundle_path="$(pwd)"
 cd ~/.dsh/profiles/desktop
-pnpm add "link:/Users/xianlinglong/Desktop/图鲲/mark1"
+pnpm add "link:$bundle_path"
 
 # 2. 在 profile 的 package.json 里登记到 dsh.profile.bundles
 #    "dsh": { "profile": { "bundles": [ ..., "@local/dsh-mark-one-v5" ] } }
